@@ -156,12 +156,11 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, userData, 
           onClick={onClose} 
         />
         
-        {/* Modal Container */}
         <motion.div 
           initial={{ opacity: 0, scale: 0.98, y: 5 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.98, y: 5 }}
-          className="relative w-full max-w-lg bg-white dark:bg-navy-800 border border-gray-200 dark:border-navy-700 rounded-[1.75rem] shadow-2xl overflow-hidden flex flex-col z-[120]"
+          className="relative w-full max-w-lg max-h-[calc(100vh-2rem)] md:max-h-none bg-white dark:bg-navy-800 border border-gray-200 dark:border-navy-700 rounded-[1.75rem] shadow-2xl overflow-hidden flex flex-col z-[120]"
         >
           {/* Header */}
           <div className="px-5 py-3 border-b border-gray-100 dark:border-navy-700 flex items-center justify-between">
@@ -177,7 +176,7 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, userData, 
             </button>
           </div>
           
-          <div className="flex flex-col md:flex-row h-auto md:h-[380px]">
+          <div className="flex flex-col md:flex-row h-[calc(100vh-10rem)] md:h-[380px]">
             {/* Sidebar */}
             <div className="w-full md:w-44 border-r border-gray-100 dark:border-navy-700 p-2.5 space-y-1 bg-gray-50/20 dark:bg-navy-900/10 flex flex-col">
               <div className="flex-1 space-y-0.5">

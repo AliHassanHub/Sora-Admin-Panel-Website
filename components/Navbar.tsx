@@ -156,31 +156,31 @@ const Navbar: React.FC<NavbarProps> = ({ title, onMenuClick, onAction, notificat
                 initial={{ opacity: 0, y: 10, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                className="absolute right-0 mt-2 w-80 bg-white dark:bg-navy-800 border border-gray-200 dark:border-navy-700 rounded-2xl shadow-2xl overflow-hidden z-[100]"
+                className="absolute right-[-100px] md:right-[-140px] mt-2 w-56 md:w-80 bg-white dark:bg-navy-800 border border-gray-200 dark:border-navy-700 rounded-2xl shadow-2xl overflow-hidden z-[100]"
               >
-                <div className="p-4 border-b border-gray-100 dark:border-navy-700">
+                <div className="p-3 md:p-4 border-b border-gray-100 dark:border-navy-700">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                      <Bell size={18} />
+                    <div className="w-6 h-6 md:w-8 md:h-8 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
+                      <Bell size={14} className="md:w-[18px] md:h-[18px]" />
                     </div>
                     <div>
-                      <h2 className="text-lg font-bold text-gray-900 dark:text-white">Notifications</h2>
-                      <p className="text-sm text-gray-500 dark:text-muted">Stay updated with latest activity</p>
+                      <h2 className="text-base md:text-lg font-bold text-gray-900 dark:text-white">Notifications</h2>
+                      <p className="text-xs md:text-sm text-gray-500 dark:text-muted">Stay updated with latest activity</p>
                     </div>
                   </div>
                 </div>
-                <div className="max-h-80 overflow-y-auto scrollbar-hide scroll-smooth">
+                <div className="max-h-60 md:max-h-80 overflow-y-auto scrollbar-hide scroll-smooth">
                   {notifications.length === 0 ? (
-                    <div className="p-6 text-center">
-                      <Bell size={32} className="text-gray-300 dark:text-navy-600 mx-auto mb-2" />
-                      <p className="text-sm text-gray-500 dark:text-muted">No new notifications</p>
+                    <div className="p-4 md:p-6 text-center">
+                      <Bell size={24} className="md:w-[32px] md:h-[32px] text-gray-300 dark:text-navy-600 mx-auto mb-2" />
+                      <p className="text-xs md:text-sm text-gray-500 dark:text-muted">No new notifications</p>
                     </div>
                   ) : (
                     <div className="divide-y divide-gray-100 dark:divide-navy-700">
                       {notifications.map((n) => (
                         <div
                           key={n.id}
-                          className={`p-3 hover:bg-gray-50 dark:hover:bg-navy-900/50 transition-colors cursor-pointer group relative ${!n.read ? 'bg-primary/[0.02]' : ''}`}
+                          className={`p-2 md:p-3 hover:bg-gray-50 dark:hover:bg-navy-900/50 transition-colors cursor-pointer group relative ${!n.read ? 'bg-primary/[0.02]' : ''}`}
                           onClick={() => {
                             onMarkAsRead?.(n.id);
                             setIsNotificationsOpen(false);
@@ -189,15 +189,15 @@ const Navbar: React.FC<NavbarProps> = ({ title, onMenuClick, onAction, notificat
                             }
                           }}
                         >
-                          {!n.read && <div className="absolute left-3 top-4 w-1.5 h-1.5 bg-primary rounded-full" />}
+                          {!n.read && <div className="absolute left-2 md:left-3 top-3 md:top-4 w-1.5 h-1.5 bg-primary rounded-full" />}
                           <div className="flex items-start gap-3 ml-2">
-                            <div className={`w-8 h-8 ${n.bg} ${n.color} rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform`}>
-                              <n.icon size={16} />
+                            <div className={`w-6 h-6 md:w-8 md:h-8 ${n.bg} ${n.color} rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform`}>
+                              <n.icon size={14} className="md:w-[16px] md:h-[16px]" />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <h3 className={`text-sm font-bold text-gray-900 dark:text-white mb-1 ${!n.read ? 'font-black' : ''}`}>{n.title}</h3>
-                              <p className="text-xs text-gray-500 dark:text-muted leading-relaxed">{n.desc}</p>
-                              <span className="text-[10px] text-gray-400 dark:text-muted font-bold uppercase tracking-tighter mt-1 block">{n.time}</span>
+                              <h3 className={`text-xs md:text-sm font-bold text-gray-900 dark:text-white mb-1 ${!n.read ? 'font-black' : ''}`}>{n.title}</h3>
+                              <p className="text-[10px] md:text-xs text-gray-500 dark:text-muted leading-relaxed">{n.desc}</p>
+                              <span className="text-[9px] md:text-[10px] text-gray-400 dark:text-muted font-bold uppercase tracking-tighter mt-1 block">{n.time}</span>
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
                               {!n.read && (
@@ -206,7 +206,7 @@ const Navbar: React.FC<NavbarProps> = ({ title, onMenuClick, onAction, notificat
                                   className="p-1 text-gray-400 hover:text-primary hover:bg-gray-100 dark:hover:bg-navy-900/50 rounded-lg transition-colors" 
                                   title="Mark as read"
                                 >
-                                  <CheckCircle2 size={14} />
+                                  <CheckCircle2 size={12} className="md:w-[14px] md:h-[14px]" />
                                 </button>
                               )}
                               <button 
@@ -214,7 +214,7 @@ const Navbar: React.FC<NavbarProps> = ({ title, onMenuClick, onAction, notificat
                                 className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors" 
                                 title="Dismiss"
                               >
-                                <X size={14} />
+                                <X size={12} className="md:w-[14px] md:h-[14px]" />
                               </button>
                             </div>
                           </div>
@@ -224,13 +224,13 @@ const Navbar: React.FC<NavbarProps> = ({ title, onMenuClick, onAction, notificat
                   )}
                 </div>
                 {notifications.length > 0 && (
-                  <div className="p-3 bg-gray-50 dark:bg-navy-900/50 border-t border-gray-100 dark:border-navy-700 text-center">
+                  <div className="p-2 md:p-3 bg-gray-50 dark:bg-navy-900/50 border-t border-gray-100 dark:border-navy-700 text-center">
                     <button 
                       onClick={(e) => {
                         e.stopPropagation();
                         notifications.forEach(n => onMarkAsRead?.(n.id));
                       }}
-                      className="text-xs font-bold text-primary hover:underline"
+                      className="text-[10px] md:text-xs font-bold text-primary hover:underline"
                     >
                       Mark all as read
                     </button>
