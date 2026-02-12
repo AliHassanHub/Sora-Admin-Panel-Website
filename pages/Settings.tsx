@@ -12,7 +12,8 @@ import {
   ChevronDown, 
   Check, 
   Coins, 
-  Timer 
+  Timer,
+  Key
 } from 'lucide-react';
 import { mockApi } from '../lib/mockApi';
 import { Settings as SettingsType } from '../types';
@@ -20,7 +21,6 @@ import AnimatedPageWrapper from '../components/layout/AnimatedPageWrapper';
 import PageHeader from '../components/layout/PageHeader';
 import NumberInputWithButtons from '../components/ui/NumberInputWithButtons';
 
-// Currency options constant
 const CURRENCY_OPTIONS = [
   { value: 'EUR', label: 'EUR - Euro' },
   { value: 'USD', label: 'USD - US Dollar' },
@@ -28,7 +28,6 @@ const CURRENCY_OPTIONS = [
   { value: 'PKR', label: 'PKR - Pakistani Rupee' },
 ] as const;
 
-// Default settings - single source of truth
 const DEFAULT_SETTINGS: SettingsType = {
   currency: 'EUR',
   pricePerSecond: 0.05,
@@ -36,39 +35,33 @@ const DEFAULT_SETTINGS: SettingsType = {
   theme: 'dark'
 };
 
+/**
+ * Settings component for managing global system thresholds, monetization policies, and technical constraints.
+ */
 const Settings: React.FC = () => {
   const { addToast } = useOutletContext<{ addToast: (m: string, t?: any) => void }>();
   
-  // ============================================================================
-  // STATE MANAGEMENT
-  // ============================================================================
-  
-  // Main settings state - this is the primary source of truth
   const [settings, setSettings] = useState<SettingsType>(DEFAULT_SETTINGS);
   
-  // Commercial and Technical durations are separate independent values
   const [commercialMaxDuration, setCommercialMaxDuration] = useState<number>(300);
   const [technicalMaxDuration, setTechnicalMaxDuration] = useState<number>(300);
   
-  // UI interaction states
+  const [apiKey, setApiKey] = useState<string>("");
+  const [isRegenerating, setIsRegenerating] = useState<boolean>(false);
+  const [isShowingSuccessBorder, setIsShowingSuccessBorder] = useState<boolean>(false);
+  
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
   
-  // Currency dropdown states
   const [currencyOpen, setCurrencyOpen] = useState<boolean>(false);
   const [dropdownReady, setDropdownReady] = useState<boolean>(false);
   const currencyRef = useRef<HTMLDivElement>(null);
   const dropdownBoundsRef = useRef<DOMRect | null>(null);
   
-  // Aside sticky detection state
   const asideCardRef = useRef<HTMLDivElement>(null);
   const [isAsideStuck, setIsAsideStuck] = useState<boolean>(false);
 
-  // ============================================================================
-  // INITIAL DATA LOADING
-  // ============================================================================
-  
   useEffect(() => {
     let isMounted = true;
 
@@ -80,7 +73,6 @@ const Settings: React.FC = () => {
         
         if (!isMounted) return;
         
-        // Use loaded settings as-is (they come validated from API)
         setSettings(loadedSettings);
         setCommercialMaxDuration(loadedSettings.maxVideoLength);
         setTechnicalMaxDuration(loadedSettings.maxVideoLength);
@@ -90,7 +82,6 @@ const Settings: React.FC = () => {
         
         if (!isMounted) return;
         
-        // Fallback to defaults on error
         setSettings(DEFAULT_SETTINGS);
         setCommercialMaxDuration(DEFAULT_SETTINGS.maxVideoLength);
         setTechnicalMaxDuration(DEFAULT_SETTINGS.maxVideoLength);
@@ -110,11 +101,10 @@ const Settings: React.FC = () => {
     };
   }, [addToast]);
 
-  // ============================================================================
-  // CURRENCY DROPDOWN MANAGEMENT
-  // ============================================================================
-  
-  // Close dropdown on outside click, escape key, or scroll
+  useEffect(() => {
+    fetchApiKey();
+  }, []);
+
   useEffect(() => {
     if (!currencyOpen) return;
 
@@ -145,7 +135,6 @@ const Settings: React.FC = () => {
     };
   }, [currencyOpen]);
 
-  // Update dropdown position when opened and on scroll/resize
   useEffect(() => {
     if (!currencyOpen) {
       setDropdownReady(false);
@@ -159,10 +148,8 @@ const Settings: React.FC = () => {
       }
     };
 
-    // Initial position update with small delay for DOM rendering
     const timeoutId = setTimeout(updateDropdownPosition, 0);
     
-    // Update position on scroll and resize
     window.addEventListener('scroll', updateDropdownPosition, true);
     window.addEventListener('resize', updateDropdownPosition);
 
@@ -173,13 +160,9 @@ const Settings: React.FC = () => {
     };
   }, [currencyOpen]);
 
-  // ============================================================================
-  // ASIDE STICKY DETECTION
-  // ============================================================================
-  
   useEffect(() => {
     let rafId = 0;
-    const STICKY_OFFSET = 96; // 24 * 4 = 96px (top-24 in Tailwind)
+    const STICKY_OFFSET = 96;
 
     const checkStickyState = () => {
       cancelAnimationFrame(rafId);
@@ -193,10 +176,8 @@ const Settings: React.FC = () => {
       });
     };
 
-    // Initial check
     checkStickyState();
     
-    // Listen to scroll and resize events
     window.addEventListener('scroll', checkStickyState, { passive: true });
     window.addEventListener('resize', checkStickyState);
 
@@ -207,27 +188,20 @@ const Settings: React.FC = () => {
     };
   }, []);
 
-  // ============================================================================
-  // EVENT HANDLERS
-  // ============================================================================
-  
-  /**
-   * Handle currency selection from dropdown
-   */
+/**
+ * Handle currency selection from dropdown
+ */
   const handleCurrencyChange = useCallback(async (newCurrency: string) => {
-    // Close dropdown immediately for responsiveness
     setCurrencyOpen(false);
     setDropdownReady(false);
     
     try {
-      // Save to localStorage
       const updatedSettings = {
         ...settings,
         currency: newCurrency
       };
       await mockApi.settings.save(updatedSettings);
       
-      // Update local state after successful save
       setSettings(prevSettings => ({ ...prevSettings, currency: newCurrency }));
       
     } catch (error) {
@@ -236,9 +210,9 @@ const Settings: React.FC = () => {
     }
   }, [settings, addToast]);
 
-  /**
-   * Handle price per second change
-   */
+/**
+ * Handle price per second change
+ */
   const handlePriceChange = useCallback((newPrice: number) => {
     setSettings(prevSettings => ({
       ...prevSettings,
@@ -246,21 +220,19 @@ const Settings: React.FC = () => {
     }));
   }, []);
 
-  /**
-   * Reset all settings to defaults
-   */
+/**
+ * Reset all settings to defaults
+ */
   const handleReset = useCallback(async () => {
     if (isResetting) return;
     
     try {
       setIsResetting(true);
       
-      // Reset all local state to defaults
       setSettings(DEFAULT_SETTINGS);
       setCommercialMaxDuration(DEFAULT_SETTINGS.maxVideoLength);
       setTechnicalMaxDuration(DEFAULT_SETTINGS.maxVideoLength);
       
-      // Save defaults to API/localStorage
       await mockApi.settings.save(DEFAULT_SETTINGS);
       
       addToast('Settings reset to defaults', 'success');
@@ -273,9 +245,9 @@ const Settings: React.FC = () => {
     }
   }, [addToast, isResetting]);
 
-  /**
-   * Save current settings
-   */
+/**
+ * Save current settings
+ */
   const handleSave = useCallback(async (event: React.FormEvent) => {
     event.preventDefault();
     
@@ -284,8 +256,6 @@ const Settings: React.FC = () => {
     try {
       setIsSaving(true);
       
-      // Prepare settings object to save
-      // Use commercial max duration as the primary maxVideoLength
       const settingsToSave: SettingsType = {
         currency: settings.currency,
         pricePerSecond: settings.pricePerSecond,
@@ -293,10 +263,8 @@ const Settings: React.FC = () => {
         theme: settings.theme
       };
       
-      // Save to API/localStorage
       await mockApi.settings.save(settingsToSave);
       
-      // Update local state to match what was saved
       setSettings(settingsToSave);
       
       addToast('Platform configuration synchronized', 'success');
@@ -309,13 +277,40 @@ const Settings: React.FC = () => {
     }
   }, [settings.currency, settings.pricePerSecond, settings.theme, commercialMaxDuration, addToast, isSaving]);
 
-  // ============================================================================
-  // COMPUTED VALUES
-  // ============================================================================
-  
-  /**
-   * Get currency symbol based on selected currency
-   */
+/**
+ * Fetch API key from backend
+ */
+  const fetchApiKey = useCallback(async () => {
+    try {
+      const data = await mockApi.settings.getApiKey();
+      setApiKey(data.apiKey);
+    } catch (error) {
+      console.error("Failed to load API key");
+    }
+  }, []);
+
+/**
+ * Regenerate API key
+ */
+  const regenerateApiKey = useCallback(async () => {
+    if (isRegenerating) return;
+
+    try {
+      setIsRegenerating(true);
+      setIsShowingSuccessBorder(true);
+      const data = await mockApi.settings.regenerateApiKey();
+      setApiKey(data.apiKey);
+      addToast('API key regenerated successfully', 'success');
+      setTimeout(() => setIsShowingSuccessBorder(false), 120000);
+    } catch (error) {
+      console.error('Failed to regenerate API key');
+      addToast('Failed to regenerate API key', 'error');
+      setIsShowingSuccessBorder(false);
+    } finally {
+      setIsRegenerating(false);
+    }
+  }, [addToast, isRegenerating]);
+
   const getCurrencySymbol = useCallback((currency: string): string => {
     const symbolMap: Record<string, string> = {
       'USD': '$',
@@ -326,9 +321,6 @@ const Settings: React.FC = () => {
     return symbolMap[currency] || currency + ' ';
   }, []);
 
-  /**
-   * Calculate preview values for sidebar
-   */
   const previewValues = useMemo(() => {
     const symbol = getCurrencySymbol(settings.currency);
     const renderCost60s = (settings.pricePerSecond * 60).toFixed(2);
@@ -341,18 +333,11 @@ const Settings: React.FC = () => {
     };
   }, [settings.currency, settings.pricePerSecond, commercialMaxDuration, getCurrencySymbol]);
 
-  /**
-   * Get display label for currently selected currency
-   */
   const currentCurrencyLabel = useMemo(() => {
     const option = CURRENCY_OPTIONS.find(opt => opt.value === settings.currency);
     return option?.label || settings.currency;
   }, [settings.currency]);
 
-  // ============================================================================
-  // CURRENCY DROPDOWN COMPONENT
-  // ============================================================================
-  
   const CurrencyDropdown = useCallback(() => {
     if (!currencyOpen || !dropdownReady || !dropdownBoundsRef.current) {
       return null;
@@ -409,10 +394,6 @@ const Settings: React.FC = () => {
     );
   }, [currencyOpen, dropdownReady, settings.currency, handleCurrencyChange]);
 
-  // ============================================================================
-  // LOADING STATE
-  // ============================================================================
-  
   if (isLoading) {
     return (
       <AnimatedPageWrapper>
@@ -430,10 +411,6 @@ const Settings: React.FC = () => {
     );
   }
 
-  // ============================================================================
-  // MAIN RENDER
-  // ============================================================================
-  
   return (
     <AnimatedPageWrapper>
       <PageHeader 
@@ -442,12 +419,8 @@ const Settings: React.FC = () => {
       />
 
       <div className="flex flex-col lg:flex-row gap-5 sm:gap-8 pb-20">
-        {/* ====================================================================
-            MAIN SETTINGS FORM
-            ==================================================================== */}
-        <form onSubmit={handleSave} className="flex-1 lg:max-w-[66.666667%] space-y-6">
+        <form onSubmit={handleSave} className="flex-1 lg:max-w-[66.666667%] lg:mr-[calc(23%+2rem)] space-y-6">
           
-          {/* Commercial Policy Section */}
           <section className="bg-white dark:bg-navy-800 rounded-3xl border border-gray-200 dark:border-navy-700 shadow-sm overflow-hidden transition-colors">
             <div className="p-5 border-b border-gray-100 dark:border-navy-700 bg-gray-50/50 dark:bg-navy-900/30 flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-lg text-primary">
@@ -459,7 +432,6 @@ const Settings: React.FC = () => {
             <div className="p-4 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
                 
-                {/* Currency Selector */}
                 <div className="space-y-2">
                   <label 
                     htmlFor="currency-selector"
@@ -490,7 +462,6 @@ const Settings: React.FC = () => {
                   <CurrencyDropdown />
                 </div>
 
-                {/* Render Rate Input */}
                 <NumberInputWithButtons
                   value={settings.pricePerSecond}
                   onChange={handlePriceChange}
@@ -501,7 +472,6 @@ const Settings: React.FC = () => {
                   icon={Coins}
                 />
 
-                {/* Commercial Max Duration Input */}
                 <NumberInputWithButtons
                   value={commercialMaxDuration}
                   onChange={setCommercialMaxDuration}
@@ -515,7 +485,46 @@ const Settings: React.FC = () => {
             </div>
           </section>
 
-          {/* Technical Constraints Section */}
+          <section className="bg-white dark:bg-navy-800 rounded-3xl border border-gray-200 dark:border-navy-700 shadow-sm overflow-hidden transition-colors mt-6">
+            <div className="p-5 border-b border-gray-100 dark:border-navy-700 bg-gray-50/50 dark:bg-navy-900/30 flex items-center gap-3">
+              <div className="p-2 bg-primary/10 rounded-lg text-primary">
+                <Key size={18} />
+              </div>
+              <h3 className="font-bold text-gray-900 dark:text-white">API Access</h3>
+            </div>
+            
+            <div className="p-6">
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label 
+                    className="text-xs font-bold text-gray-500 dark:text-muted uppercase tracking-widest ml-1"
+                  >
+                    Public API Key
+                  </label>
+                  <input 
+                    type="text" 
+                    value={apiKey} 
+                    readOnly 
+                    className={`w-full h-11 px-3 py-3 rounded-lg bg-gray-50 dark:bg-navy-900 text-sm font-mono text-gray-900 dark:text-white outline-none transition-all ${
+                      isRegenerating || isShowingSuccessBorder 
+                        ? 'border-2 border-primary' 
+                        : 'border border-gray-200 dark:border-navy-700'
+                    }`}
+                    placeholder="Loading..."
+                  />
+                </div>
+                
+                <button 
+                  onClick={regenerateApiKey}
+                  disabled={isRegenerating}
+                  className="w-full sm:w-auto h-9 px-3.5 py-2 bg-transparent border border-red-500 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10 font-medium rounded-lg transition-all disabled:opacity-50"
+                >
+                  {isRegenerating ? 'Regenerating...' : 'Revoke & Regenerate'}
+                </button>
+              </div>
+            </div>
+          </section>
+
           <section className="bg-white dark:bg-navy-800 rounded-3xl border border-gray-200 dark:border-navy-700 shadow-sm overflow-hidden transition-colors">
             <div className="p-5 border-b border-gray-100 dark:border-navy-700 bg-gray-50/50 dark:bg-navy-900/30 flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-lg text-primary">
@@ -537,7 +546,6 @@ const Settings: React.FC = () => {
             </div>
           </section>
 
-          {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-end gap-4 pt-4">
             <button 
               type="button" 
@@ -570,13 +578,10 @@ const Settings: React.FC = () => {
           </div>
         </form>
 
-        {/* ====================================================================
-            SIDEBAR - CALCULATED RATE PREVIEW
-            ==================================================================== */}
-        <aside className="lg:w-[33.333333%] lg:flex-shrink-0">
+        <aside className="lg:fixed lg:right-8 lg:top-54 lg:w-[23%] lg:flex-shrink-0">
           <div
             ref={asideCardRef}
-            className={`bg-white dark:bg-navy-800 p-4 sm:p-8 rounded-3xl border border-gray-200 dark:border-navy-700 sticky top-24 transition-all duration-200 will-change-transform ${
+            className={`bg-white dark:bg-navy-800 p-4 sm:p-8 rounded-3xl border border-gray-200 dark:border-navy-700 transition-all duration-200 will-change-transform ${
               isAsideStuck
                 ? 'shadow-lg ring-1 ring-primary/10 translate-y-[1px]'
                 : 'shadow-sm'
@@ -588,7 +593,6 @@ const Settings: React.FC = () => {
             </h4>
             
             <div className="space-y-4">
-              {/* 60 Second Render Cost */}
               <div className="flex justify-between items-center text-sm font-medium">
                 <span className="text-gray-500 dark:text-muted">60s Render</span>
                 <span className="text-gray-900 dark:text-white">
@@ -596,7 +600,6 @@ const Settings: React.FC = () => {
                 </span>
               </div>
               
-              {/* Max Capacity Cost */}
               <div className="flex justify-between items-center text-sm font-medium">
                 <span className="text-gray-500 dark:text-muted">Max Capacity</span>
                 <span className="text-gray-900 dark:text-white">
@@ -604,10 +607,8 @@ const Settings: React.FC = () => {
                 </span>
               </div>
               
-              {/* Divider */}
               <div className="h-px bg-gray-100 dark:bg-navy-700 w-full" />
               
-              {/* Active Guard Section */}
               <div className="pt-2">
                 <div className="flex items-center gap-3 mb-3">
                   <ShieldCheck className="text-success" size={18} aria-hidden="true" />

@@ -3,6 +3,8 @@
 
 A professional, modern, and responsive admin dashboard for a high-performance video generation service. Designed with a dark SaaS aesthetic for system administrators.
 
+This project provides a comprehensive admin panel for managing the Sora Admin Panel, a cutting-edge AI-powered video generation system. It includes features for user management, video asset oversight, payment processing, analytics, and system health monitoring.
+
 ## 🚀 Getting Started
 
 ### Prerequisites

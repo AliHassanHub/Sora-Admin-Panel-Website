@@ -145,6 +145,11 @@ const Users: React.FC = () => {
                       item={user}
                       actions={[
                         {
+                          label: 'View Details',
+                          onClick: () => { setSelectedUser(user); setIsDetailsModalOpen(true); },
+                          icon: Eye,
+                        },
+                        {
                           label: 'Toggle Access',
                           onClick: () => toggleStatus(user.id),
                           icon: user.status === 'active' ? UserCheck : Ban,

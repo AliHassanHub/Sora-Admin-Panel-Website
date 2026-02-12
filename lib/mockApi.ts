@@ -1,7 +1,6 @@
 import { Video, User, Payment, Settings } from '../types';
 import { sampleVideos, sampleUsers, samplePayments } from '../data/sample-data';
 
-// Simulated network latency
 const LATENCY_MIN = 200;
 const LATENCY_MAX = 700;
 
@@ -13,15 +12,14 @@ const simulateNetworkDelay = (): Promise<void> =>
     )
   );
 
-// LocalStorage keys
 const STORAGE_KEYS = {
   VIDEOS: 'sora_videos',
   USERS: 'sora_users',
   PAYMENTS: 'sora_payments',
-  SETTINGS: 'sora_settings'
+  SETTINGS: 'sora_settings',
+  API_KEY: 'sora_api_key'
 } as const;
 
-// Default settings - single source of truth
 const DEFAULT_SETTINGS: Settings = {
   currency: 'EUR',
   pricePerSecond: 0.05,
@@ -29,9 +27,6 @@ const DEFAULT_SETTINGS: Settings = {
   theme: 'dark'
 };
 
-/**
- * Safely retrieve data from localStorage with fallback to default
- */
 const getStoredData = <T,>(key: string, defaultData: T[]): T[] => {
   try {
     const stored = localStorage.getItem(key);
@@ -43,7 +38,6 @@ const getStoredData = <T,>(key: string, defaultData: T[]): T[] => {
     console.error(`Error reading from localStorage key "${key}":`, error);
   }
   
-  // Initialize with default data if nothing stored
   try {
     localStorage.setItem(key, JSON.stringify(defaultData));
   } catch (error) {
@@ -53,9 +47,6 @@ const getStoredData = <T,>(key: string, defaultData: T[]): T[] => {
   return defaultData;
 };
 
-/**
- * Safely save data to localStorage
- */
 const saveToStorage = <T,>(key: string, data: T): boolean => {
   try {
     localStorage.setItem(key, JSON.stringify(data));
@@ -66,13 +57,7 @@ const saveToStorage = <T,>(key: string, data: T): boolean => {
   }
 };
 
-/**
- * Mock API implementation
- */
 export const mockApi = {
-  /**
-   * Videos API
-   */
   videos: {
     getAll: async (): Promise<Video[]> => {
       await simulateNetworkDelay();
@@ -90,7 +75,6 @@ export const mockApi = {
       const allVideos = getStoredData(STORAGE_KEYS.VIDEOS, sampleVideos);
       let filteredVideos = [...allVideos];
 
-      // Apply search filter
       if (options.search && options.search.trim()) {
         const searchLower = options.search.toLowerCase().trim();
         filteredVideos = filteredVideos.filter(video => 
@@ -98,7 +82,6 @@ export const mockApi = {
         );
       }
 
-      // Apply status filter
       if (options.statusFilter && options.statusFilter !== 'All') {
         const statusLower = options.statusFilter.toLowerCase();
         filteredVideos = filteredVideos.filter(video => 
@@ -160,9 +143,6 @@ export const mockApi = {
     }
   },
 
-  /**
-   * Users API
-   */
   users: {
     getAll: async (): Promise<User[]> => {
       await simulateNetworkDelay();
@@ -179,7 +159,6 @@ export const mockApi = {
       const allUsers = getStoredData(STORAGE_KEYS.USERS, sampleUsers);
       let filteredUsers = [...allUsers];
 
-      // Apply search filter
       if (options.search && options.search.trim()) {
         const searchLower = options.search.toLowerCase().trim();
         filteredUsers = filteredUsers.filter(user => 
@@ -223,9 +202,6 @@ export const mockApi = {
     }
   },
 
-  /**
-   * Payments API
-   */
   payments: {
     getAll: async (): Promise<Payment[]> => {
       await simulateNetworkDelay();
@@ -244,7 +220,6 @@ export const mockApi = {
       const allPayments = getStoredData(STORAGE_KEYS.PAYMENTS, samplePayments);
       let filteredPayments = [...allPayments];
 
-      // Apply search filter
       if (options.search && options.search.trim()) {
         const searchLower = options.search.toLowerCase().trim();
         filteredPayments = filteredPayments.filter(payment => 
@@ -252,7 +227,6 @@ export const mockApi = {
         );
       }
 
-      // Apply status filter
       if (options.statusFilter && options.statusFilter !== 'All') {
         const statusLower = options.statusFilter.toLowerCase();
         filteredPayments = filteredPayments.filter(payment => 
@@ -260,7 +234,6 @@ export const mockApi = {
         );
       }
 
-      // Apply date range filter
       if (options.dateRange) {
         if (options.dateRange.start) {
           const startDate = new Date(options.dateRange.start);
@@ -306,9 +279,6 @@ export const mockApi = {
     }
   },
 
-  /**
-   * Settings API
-   */
   settings: {
     get: async (): Promise<Settings> => {
       await simulateNetworkDelay();
@@ -319,7 +289,6 @@ export const mockApi = {
         if (stored) {
           const parsedSettings = JSON.parse(stored);
           
-          // Validate and merge with defaults to ensure all required fields exist
           return {
             currency: parsedSettings.currency || DEFAULT_SETTINGS.currency,
             pricePerSecond: typeof parsedSettings.pricePerSecond === 'number' 
@@ -335,7 +304,6 @@ export const mockApi = {
         console.error('Error reading settings from localStorage:', error);
       }
       
-      // Return and save defaults if nothing stored or error occurred
       saveToStorage(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
       return { ...DEFAULT_SETTINGS };
     },
@@ -343,7 +311,6 @@ export const mockApi = {
     save: async (settings: Settings): Promise<void> => {
       await simulateNetworkDelay();
       
-      // Validate settings before saving
       const validatedSettings: Settings = {
         currency: settings.currency || DEFAULT_SETTINGS.currency,
         pricePerSecond: typeof settings.pricePerSecond === 'number' && settings.pricePerSecond >= 0
@@ -360,6 +327,41 @@ export const mockApi = {
       if (!success) {
         throw new Error('Failed to save settings to localStorage');
       }
-    }
-  }
+    },
+
+    getApiKey: async (): Promise<{ apiKey: string }> => {
+      await simulateNetworkDelay();
+      
+      try {
+        const stored = localStorage.getItem(STORAGE_KEYS.API_KEY);
+        if (stored) {
+          return { apiKey: stored };
+        }
+      } catch (error) {
+        console.error('Error reading API key from localStorage:', error);
+      }
+      
+      const newApiKey = 'pk_live_' + Math.random().toString(36).substring(2, 34);
+      try {
+        localStorage.setItem(STORAGE_KEYS.API_KEY, newApiKey);
+      } catch (error) {
+        console.error('Error saving API key to localStorage:', error);
+      }
+      
+      return { apiKey: newApiKey };
+    },
+
+    regenerateApiKey: async (): Promise<{ apiKey: string }> => {
+      await simulateNetworkDelay();
+      
+      const newApiKey = 'pk_live_' + Math.random().toString(36).substring(2, 34);
+      try {
+        localStorage.setItem(STORAGE_KEYS.API_KEY, newApiKey);
+      } catch (error) {
+        throw new Error('Failed to save new API key to localStorage');
+      }
+      
+      return { apiKey: newApiKey };
+    },
+  },
 };
